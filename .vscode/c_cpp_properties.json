@@ -1,0 +1,20 @@
+{
+    "configurations": [
+        {
+            "name": "macOS",
+            "compilerPath": "/usr/bin/clang++",
+            "intelliSenseMode": "macos-clang-arm64",
+            "cStandard": "c17",
+            "cppStandard": "c++17",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "/Users/jefyokta/.typephp/php-8.4/include/**",
+                "${workspaceFolder}/vendor/**",
+                "/Applications/jepi.okta/tphp-test/vendor/swoole/phpx/include",
+                "/Users/jefyokta/.typephp/php-8.4/include/php/main"
+
+            ]
+        }
+    ],
+    "version": 4
+}
