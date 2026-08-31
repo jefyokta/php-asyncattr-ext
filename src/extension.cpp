@@ -22,33 +22,7 @@ namespace
         return function != nullptr && function->common.attributes != nullptr &&
                zend_get_attribute_str(function->common.attributes, "async", sizeof("async") - 1) != nullptr;
     }
-    bool is_unsupported_for_async(const zend_function *function, zend_string **reason)
-    {
-        if (function->common.fn_flags & ZEND_ACC_GENERATOR)
-        {
-            *reason = zend_string_init(
-                "#[Async] cannot be applied to generator functions (functions using yield)",
-                sizeof("#[Async] cannot be applied to generator functions (functions using yield)") - 1,
-                0);
-            return true;
-        }
 
-        const uint32_t num_args = function->common.num_args;
-        zend_arg_info *arg_info = function->common.arg_info;
-        for (uint32_t i = 0; i < num_args; ++i)
-        {
-            if (ZEND_ARG_SEND_MODE(&arg_info[i]))
-            {
-                *reason = zend_string_init(
-                    "#[Async] cannot be applied to functions with by-reference parameters",
-                    sizeof("#[Async] cannot be applied to functions with by-reference parameters") - 1,
-                    0);
-                return true;
-            }
-        }
-
-        return false;
-    }
     bool find_calling_scope(const zend_execute_data *execute_data, zend_class_entry **out_scope)
     {
         zend_execute_data *frame = execute_data->prev_execute_data;
@@ -122,13 +96,6 @@ namespace
         zend_string *reason = nullptr;
 
         if (!is_authorized_call(execute_data->func, execute_data, &reason))
-        {
-            zend_throw_error(nullptr, "%s", ZSTR_VAL(reason));
-            zend_string_release(reason);
-            return false;
-        }
-
-        if (is_unsupported_for_async(execute_data->func, &reason))
         {
             zend_throw_error(nullptr, "%s", ZSTR_VAL(reason));
             zend_string_release(reason);
