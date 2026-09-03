@@ -16,13 +16,45 @@ namespace
     using ExecuteEx = void (*)(zend_execute_data *execute_data);
 
     ExecuteEx previous_execute_ex = nullptr;
+    ZEND_TLS std::vector<const HashTable *> *dispatching_stack = nullptr;
 
     bool has_async_attribute(const zend_function *function)
     {
         return function != nullptr && function->common.attributes != nullptr &&
                zend_get_attribute_str(function->common.attributes, "async", sizeof("async") - 1) != nullptr;
     }
+    bool is_being_dispatched(const zend_function *func)
+    {
+        if (dispatching_stack == nullptr)
+        {
+            return false;
+        }
+        const HashTable *key = func->common.attributes;
+        for (const HashTable *k : *dispatching_stack)
+        {
+            if (k == key)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
+    struct DispatchGuard
+    {
+        explicit DispatchGuard(const zend_function *func)
+        {
+            if (dispatching_stack == nullptr)
+            {
+                dispatching_stack = new std::vector<const HashTable *>();
+            }
+            dispatching_stack->push_back(func->common.attributes);
+        }
+        ~DispatchGuard()
+        {
+            dispatching_stack->pop_back();
+        }
+    };
     bool find_calling_scope(const zend_execute_data *execute_data, zend_class_entry **out_scope)
     {
         zend_execute_data *frame = execute_data->prev_execute_data;
@@ -183,10 +215,11 @@ namespace
 
     void ZEND_FASTCALL async_attr_execute_ex(zend_execute_data *execute_data)
     {
-        const bool is_closure = (execute_data->func->common.fn_flags & ZEND_ACC_CLOSURE) != 0;
 
-        if (!is_closure && has_async_attribute(execute_data->func))
+        if (has_async_attribute(execute_data->func) && !is_being_dispatched(execute_data->func))
         {
+            DispatchGuard guard(execute_data->func);
+
             if (!dispatch_as_asynchronous(execute_data) && !EG(exception) &&
                 execute_data->return_value != nullptr)
             {
