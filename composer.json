@@ -16,7 +16,7 @@
   ],
   "require": {
     "php": ">=8.1",
-    "swoole/phpx": ">=2.0",
+    "swoole/phpx": ">=2.0 <=2.7",
     "symfony/console": "^8.1"
   },
   "require-dev": {
